@@ -22,5 +22,11 @@
       "database_id": "558ccf79-e4bd-44bd-b180-5ea397d8b55b",
       "migrations_dir": "migrations"
     }
+  ],
+  "routes": [
+    {
+      "pattern": "zafira.lk",
+      "custom_domain": true
+    }
   ]
 }
