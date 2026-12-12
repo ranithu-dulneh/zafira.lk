@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#F5F3EE"/>
+  <rect x="36" y="32" width="728" height="386" rx="8" fill="#FFFFFF" stroke="#E7E4DD"/>
+  <rect x="36" y="32" width="728" height="46" rx="8" fill="#FAF9F6"/>
+  <line x1="36" y1="78" x2="764" y2="78" stroke="#E7E4DD"/>
+  <text x="64" y="60" font-family="monospace" font-size="12" fill="#1C1B19" font-weight="600">ZAFIRA CRM • PIPELINE</text>
+  <rect x="596" y="45" width="144" height="22" rx="11" fill="#F2EFE9" stroke="#E7E4DD"/>
+  <text x="668" y="60" text-anchor="middle" font-family="monospace" font-size="10" fill="#5E5B55">WHATSAPP SYNC ON</text>
+  <rect x="60" y="102" width="214" height="292" rx="6" fill="#FAF9F6" stroke="#E7E4DD"/>
+  <text x="78" y="128" font-family="monospace" font-size="11" fill="#5E5B55">INBOUND (08)</text>
+  <rect x="76" y="144" width="182" height="68" rx="4" fill="#FFFFFF" stroke="#E7E4DD"/>
+  <rect x="90" y="160" width="108" height="10" rx="2" fill="#1C1B19"/>
+  <rect x="90" y="180" width="140" height="8" rx="2" fill="#E7E4DD"/>
+  <rect x="76" y="224" width="182" height="68" rx="4" fill="#FFFFFF" stroke="#E7E4DD"/>
+  <rect x="90" y="240" width="92" height="10" rx="2" fill="#1C1B19"/>
+  <rect x="90" y="260" width="130" height="8" rx="2" fill="#E7E4DD"/>
+  <rect x="293" y="102" width="214" height="292" rx="6" fill="#FAF9F6" stroke="#E7E4DD"/>
+  <text x="311" y="128" font-family="monospace" font-size="11" fill="#A4814C">QUALIFIED (05)</text>
+  <rect x="309" y="144" width="182" height="76" rx="4" fill="#FFFFFF" stroke="#A4814C"/>
+  <rect x="323" y="160" width="118" height="10" rx="2" fill="#1C1B19"/>
+  <rect x="323" y="180" width="144" height="8" rx="2" fill="#E7E4DD"/>
+  <rect x="323" y="198" width="76" height="10" rx="5" fill="#FBF3E4"/>
+  <rect x="309" y="232" width="182" height="68" rx="4" fill="#FFFFFF" stroke="#E7E4DD"/>
+  <rect x="323" y="248" width="104" height="10" rx="2" fill="#1C1B19"/>
+  <rect x="323" y="268" width="134" height="8" rx="2" fill="#E7E4DD"/>
+  <rect x="526" y="102" width="214" height="292" rx="6" fill="#FAF9F6" stroke="#E7E4DD"/>
+  <text x="544" y="128" font-family="monospace" font-size="11" fill="#1F6B48">CONVERTED (14)</text>
+  <rect x="542" y="144" width="182" height="76" rx="4" fill="#FFFFFF" stroke="#E7E4DD"/>
+  <rect x="556" y="160" width="110" height="10" rx="2" fill="#1C1B19"/>
+  <rect x="556" y="180" width="140" height="8" rx="2" fill="#E7E4DD"/>
+  <rect x="556" y="198" width="68" height="10" rx="5" fill="#E8F4EE"/>
+</svg>

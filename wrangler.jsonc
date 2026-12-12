@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zafira-main-site",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-12",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "zafira-main-db",
+      "database_id": "558ccf79-e4bd-44bd-b180-5ea397d8b55b",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#F5F3EE"/>
+  <rect x="28" y="28" width="744" height="394" rx="8" fill="#FFFFFF" stroke="#E7E4DD"/>
+  <rect x="56" y="56" width="688" height="338" rx="6" fill="#FAF9F6" stroke="#E7E4DD"/>
+  <line x1="56" y1="225" x2="744" y2="225" stroke="#E7E4DD" stroke-dasharray="4 6"/>
+  <line x1="400" y1="56" x2="400" y2="394" stroke="#E7E4DD" stroke-dasharray="4 6"/>
+  <circle cx="355" cy="225" r="78" stroke="#A4814C" stroke-width="10"/>
+  <circle cx="355" cy="225" r="73" stroke="#D9C5A3" stroke-width="1.5"/>
+  <circle cx="445" cy="225" r="78" stroke="#A4814C" stroke-width="7"/>
+  <circle cx="445" cy="225" r="66" stroke="#E7E4DD" stroke-width="1"/>
+  <polygon points="445,126 463,146 445,166 427,146" fill="#FFFFFF" stroke="#A4814C" stroke-width="2"/>
+  <line x1="427" y1="146" x2="463" y2="146" stroke="#A4814C" stroke-width="1"/>
+  <line x1="445" y1="126" x2="445" y2="166" stroke="#A4814C" stroke-width="1"/>
+  <rect x="84" y="84" width="144" height="24" rx="12" fill="#F2EFE9" stroke="#E7E4DD"/>
+  <text x="156" y="100" text-anchor="middle" font-family="monospace" font-size="10" fill="#5E5B55" letter-spacing="1.5">18K ATELIER</text>
+  <text x="716" y="366" text-anchor="end" font-family="monospace" font-size="11" fill="#5E5B55">JEWELLERY.ZAFIRA.LK</text>
+</svg>
