@@ -19,7 +19,7 @@ export function StudioSection({ projects, loading, onOpenInquiry }: StudioSectio
     <section
       id="studio"
       aria-labelledby="studio-section-heading"
-      className="scroll-mt-20 border-t border-outline-variant bg-surface-alt py-section"
+      className="scroll-mt-20 border-t border-outline-variant bg-surface-alt dot-backdrop py-section"
     >
       <div className="max-w-7xl mx-auto px-page-margin flex flex-col gap-section">
         {/* Studio Hero */}
@@ -224,32 +224,41 @@ export function StudioSection({ projects, loading, onOpenInquiry }: StudioSectio
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
             {[
               {
+                num: '01',
                 icon: 'web',
                 title: 'Full-Stack Web Apps',
                 desc: 'React, Next.js, and TypeScript platforms engineered for speed.',
               },
               {
+                num: '02',
                 icon: 'school',
                 title: 'Custom LMS & Portals',
                 desc: 'Dedicated learning environments and role-based client portals.',
               },
               {
+                num: '03',
                 icon: 'cloud_sync',
                 title: 'API & Cloud Architecture',
                 desc: 'Resilient microservices, PostgreSQL/D1 schemas, and edge infra.',
               },
               {
+                num: '04',
                 icon: 'architecture',
                 title: 'UI/UX Engineering',
                 desc: 'Editorial design systems and accessible component libraries.',
               },
             ].map((cap, idx) => (
               <Reveal key={cap.title} delay={idx * 70} className="h-full">
-                <div className="editorial-card h-full flex flex-col gap-gutter-sm rounded-md border border-outline-variant bg-surface-container p-gutter-lg hover:border-accent">
-                  <span className="material-symbols-outlined text-headline-md text-accent" aria-hidden="true">
-                    {cap.icon}
-                  </span>
-                  <h4 className="font-title text-title-md text-on-surface">{cap.title}</h4>
+                <div className="group editorial-card h-full flex flex-col gap-gutter-sm rounded-md border border-outline-variant bg-surface-container p-gutter-lg hover:border-accent">
+                  <div className="flex items-center justify-between gap-gutter-sm">
+                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant bg-surface-pill text-accent transition-colors duration-300 group-hover:bg-primary group-hover:text-on-primary group-hover:border-primary">
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        {cap.icon}
+                      </span>
+                    </span>
+                    <span className="font-mono text-mono-sm text-on-surface-variant">{cap.num}</span>
+                  </div>
+                  <h4 className="font-title text-title-md text-on-surface pt-gutter-xs">{cap.title}</h4>
                   <p className="font-body text-body-md text-on-surface-variant text-pretty">
                     {cap.desc}
                   </p>

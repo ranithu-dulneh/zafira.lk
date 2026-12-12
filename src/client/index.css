@@ -183,6 +183,52 @@ html {
   animation: backdropFade 200ms ease-out both;
 }
 
+.hero-atmosphere {
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgba(164, 129, 76, 0.14) 0%, rgba(164, 129, 76, 0) 72%),
+    radial-gradient(rgba(28, 27, 25, 0.08) 1px, transparent 1px);
+  background-size: 100% 100%, 26px 26px;
+}
+
+.dot-backdrop {
+  background-image: radial-gradient(rgba(28, 27, 25, 0.065) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@keyframes pulseRing {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.25);
+  }
+}
+
+.pulse-dot {
+  animation: pulseRing 2.4s ease-in-out infinite;
+}
+
+@keyframes marqueeScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.editorial-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+}
+
+.editorial-marquee:hover .editorial-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -193,7 +239,9 @@ html {
   .animate-fade-up,
   .animate-modal-in,
   .animate-backdrop-fade,
-  .editorial-card {
+  .editorial-card,
+  .pulse-dot,
+  .editorial-marquee-track {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;

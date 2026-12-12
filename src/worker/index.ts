@@ -9,6 +9,24 @@ import {
   type WorkerEnv,
 } from './auth';
 
+interface FrontierRow {
+  id: number;
+  slug: string;
+  title: string;
+  subtitle: string;
+  eyebrow: string;
+  caption: string;
+  cta_label: string;
+  target_type: string;
+  target_value: string;
+  image_url: string;
+  design_style: string;
+  sort_order: number;
+  is_published: number;
+  created_at: string;
+  updated_at: string;
+}
+
 interface ProjectRow {
   id: number;
   slug: string;
@@ -83,6 +101,8 @@ const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
 const VALID_BRANCHES = new Set(['jewellery', 'studio', 'saas', 'general']);
 const VALID_SAAS_STATUSES = new Set(['live', 'beta', 'coming-soon']);
 const VALID_INQUIRY_STATUSES = new Set(['new', 'reviewed', 'archived']);
+const VALID_FRONTIER_STYLES = new Set(['classic', 'obsidian', 'warm-gold']);
+const VALID_FRONTIER_TARGETS = new Set(['external', 'section']);
 
 function safeParseJson<T>(raw: string, fallback: T): T {
   try {
@@ -98,6 +118,26 @@ function slugify(input: string): string {
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+function serializeFrontier(row: FrontierRow) {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    subtitle: row.subtitle,
+    eyebrow: row.eyebrow,
+    caption: row.caption,
+    cta_label: row.cta_label,
+    target_type: row.target_type,
+    target_value: row.target_value,
+    image_url: row.image_url,
+    design_style: row.design_style,
+    sort_order: row.sort_order,
+    is_published: Boolean(row.is_published),
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
 }
 
 function serializeProject(row: ProjectRow) {
@@ -160,8 +200,11 @@ app.get('/api/health', (c) => {
 
 // Public Bootstrap
 app.get('/api/bootstrap', async (c) => {
-  const [settings, projectsRes, saasRes] = await Promise.all([
+  const [settings, frontiersRes, projectsRes, saasRes] = await Promise.all([
     getSettingsMap(c.env.DB),
+    c.env.DB.prepare(
+      'SELECT * FROM frontiers WHERE is_published = 1 ORDER BY sort_order ASC, id ASC'
+    ).all<FrontierRow>(),
     c.env.DB.prepare(
       'SELECT * FROM projects WHERE is_published = 1 ORDER BY is_featured DESC, sort_order ASC, id DESC'
     ).all<ProjectRow>(),
@@ -172,9 +215,18 @@ app.get('/api/bootstrap', async (c) => {
 
   return c.json({
     settings,
+    frontiers: frontiersRes.results.map(serializeFrontier),
     projects: projectsRes.results.map(serializeProject),
     saasProducts: saasRes.results.map(serializeSaasProduct),
   });
+});
+
+// Public Frontiers
+app.get('/api/frontiers', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT * FROM frontiers WHERE is_published = 1 ORDER BY sort_order ASC, id ASC'
+  ).all<FrontierRow>();
+  return c.json({ frontiers: results.map(serializeFrontier) });
 });
 
 // Public Projects
@@ -628,6 +680,154 @@ app.delete('/api/admin/saas/:id', async (c) => {
   if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Invalid ID' }, 400);
 
   await c.env.DB.prepare('DELETE FROM saas_products WHERE id = ?').bind(id).run();
+  return c.json({ ok: true });
+});
+
+// Admin Frontiers CRUD
+app.get('/api/admin/frontiers', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    'SELECT * FROM frontiers ORDER BY sort_order ASC, id ASC'
+  ).all<FrontierRow>();
+  return c.json({ frontiers: results.map(serializeFrontier) });
+});
+
+app.post('/api/admin/frontiers', async (c) => {
+  const body = await c.req.json<Record<string, unknown>>().catch(() => null);
+  if (!body) return c.json({ error: 'Invalid JSON payload' }, 400);
+
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
+  const subtitle = typeof body.subtitle === 'string' ? body.subtitle.trim() : '';
+  const eyebrow = typeof body.eyebrow === 'string' ? body.eyebrow.trim() : '';
+  const caption = typeof body.caption === 'string' ? body.caption.trim() : '';
+  const ctaLabel = typeof body.cta_label === 'string' && body.cta_label.trim()
+    ? body.cta_label.trim()
+    : 'Explore →';
+  const targetType = typeof body.target_type === 'string' && VALID_FRONTIER_TARGETS.has(body.target_type)
+    ? body.target_type
+    : 'section';
+  const targetValue = typeof body.target_value === 'string' && body.target_value.trim()
+    ? body.target_value.trim()
+    : 'studio';
+  const designStyle = typeof body.design_style === 'string' && VALID_FRONTIER_STYLES.has(body.design_style)
+    ? body.design_style
+    : 'classic';
+
+  if (!title || !subtitle || !eyebrow || !caption) {
+    return c.json({ error: 'Title, subtitle, eyebrow, and caption are required.' }, 400);
+  }
+
+  const slug = slugify(typeof body.slug === 'string' && body.slug.trim() ? body.slug : title);
+  if (!slug) return c.json({ error: 'Valid slug or title is required.' }, 400);
+
+  const imageUrl = typeof body.image_url === 'string' ? body.image_url.trim() : '';
+  const sortOrder = typeof body.sort_order === 'number' ? body.sort_order : Number(body.sort_order) || 0;
+  const isPublished = body.is_published === false ? 0 : 1;
+
+  try {
+    const res = await c.env.DB.prepare(
+      `INSERT INTO frontiers (
+        slug, title, subtitle, eyebrow, caption, cta_label, target_type, target_value, image_url, design_style, sort_order, is_published
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+      .bind(
+        slug,
+        title,
+        subtitle,
+        eyebrow,
+        caption,
+        ctaLabel,
+        targetType,
+        targetValue,
+        imageUrl,
+        designStyle,
+        sortOrder,
+        isPublished
+      )
+      .run();
+
+    const created = await c.env.DB.prepare('SELECT * FROM frontiers WHERE id = ?')
+      .bind(res.meta.last_row_id)
+      .first<FrontierRow>();
+
+    return c.json({ frontier: created ? serializeFrontier(created) : null }, 201);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to create frontier';
+    return c.json({ error: message.includes('UNIQUE') ? 'Slug already exists.' : message }, 400);
+  }
+});
+
+app.put('/api/admin/frontiers/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Invalid ID' }, 400);
+
+  const existing = await c.env.DB.prepare('SELECT * FROM frontiers WHERE id = ?')
+    .bind(id)
+    .first<FrontierRow>();
+  if (!existing) return c.json({ error: 'Frontier not found' }, 404);
+
+  const body = await c.req.json<Record<string, unknown>>().catch(() => null);
+  if (!body) return c.json({ error: 'Invalid JSON payload' }, 400);
+
+  const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : existing.title;
+  const slug = typeof body.slug === 'string' && body.slug.trim() ? slugify(body.slug) : existing.slug;
+  const subtitle = typeof body.subtitle === 'string' && body.subtitle.trim() ? body.subtitle.trim() : existing.subtitle;
+  const eyebrow = typeof body.eyebrow === 'string' && body.eyebrow.trim() ? body.eyebrow.trim() : existing.eyebrow;
+  const caption = typeof body.caption === 'string' && body.caption.trim() ? body.caption.trim() : existing.caption;
+  const ctaLabel = typeof body.cta_label === 'string' && body.cta_label.trim() ? body.cta_label.trim() : existing.cta_label;
+  const targetType = typeof body.target_type === 'string' && VALID_FRONTIER_TARGETS.has(body.target_type)
+    ? body.target_type
+    : existing.target_type;
+  const targetValue = typeof body.target_value === 'string' && body.target_value.trim()
+    ? body.target_value.trim()
+    : existing.target_value;
+  const imageUrl = typeof body.image_url === 'string' ? body.image_url.trim() : existing.image_url;
+  const designStyle = typeof body.design_style === 'string' && VALID_FRONTIER_STYLES.has(body.design_style)
+    ? body.design_style
+    : existing.design_style;
+  const sortOrder = body.sort_order !== undefined ? Number(body.sort_order) || 0 : existing.sort_order;
+  const isPublished = typeof body.is_published === 'boolean' ? (body.is_published ? 1 : 0) : existing.is_published;
+
+  try {
+    await c.env.DB.prepare(
+      `UPDATE frontiers SET
+        slug = ?, title = ?, subtitle = ?, eyebrow = ?, caption = ?, cta_label = ?,
+        target_type = ?, target_value = ?, image_url = ?, design_style = ?,
+        sort_order = ?, is_published = ?, updated_at = datetime('now')
+      WHERE id = ?`
+    )
+      .bind(
+        slug,
+        title,
+        subtitle,
+        eyebrow,
+        caption,
+        ctaLabel,
+        targetType,
+        targetValue,
+        imageUrl,
+        designStyle,
+        sortOrder,
+        isPublished,
+        id
+      )
+      .run();
+
+    const updated = await c.env.DB.prepare('SELECT * FROM frontiers WHERE id = ?')
+      .bind(id)
+      .first<FrontierRow>();
+
+    return c.json({ frontier: updated ? serializeFrontier(updated) : null });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to update frontier';
+    return c.json({ error: message.includes('UNIQUE') ? 'Slug already exists.' : message }, 400);
+  }
+});
+
+app.delete('/api/admin/frontiers/:id', async (c) => {
+  const id = Number(c.req.param('id'));
+  if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Invalid ID' }, 400);
+
+  await c.env.DB.prepare('DELETE FROM frontiers WHERE id = ?').bind(id).run();
   return c.json({ ok: true });
 });
 

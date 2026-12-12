@@ -1,4 +1,13 @@
-import type { BootstrapData, Inquiry, InquiryBranch, InquiryStatus, Project, SaasProduct, SiteSettings } from './types';
+import type {
+  BootstrapData,
+  Frontier,
+  Inquiry,
+  InquiryBranch,
+  InquiryStatus,
+  Project,
+  SaasProduct,
+  SiteSettings,
+} from './types';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -54,6 +63,31 @@ export function loginAdmin(password: string): Promise<{ ok: boolean }> {
 export function logoutAdmin(): Promise<{ ok: boolean }> {
   return requestJson<{ ok: boolean }>('/api/admin/logout', {
     method: 'POST',
+  });
+}
+
+// Admin Frontiers
+export function fetchAdminFrontiers(): Promise<{ frontiers: Frontier[] }> {
+  return requestJson<{ frontiers: Frontier[] }>('/api/admin/frontiers');
+}
+
+export function createFrontier(payload: Partial<Frontier>): Promise<{ frontier: Frontier }> {
+  return requestJson<{ frontier: Frontier }>('/api/admin/frontiers', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateFrontier(id: number, payload: Partial<Frontier>): Promise<{ frontier: Frontier }> {
+  return requestJson<{ frontier: Frontier }>(`/api/admin/frontiers/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteFrontier(id: number): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>(`/api/admin/frontiers/${id}`, {
+    method: 'DELETE',
   });
 }
 

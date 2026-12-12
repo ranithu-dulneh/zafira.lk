@@ -7,26 +7,30 @@ interface ContactSectionProps {
   settings: SiteSettings;
 }
 
-const BRANCH_OPTIONS: Array<{ value: InquiryBranch; label: string; description: string }> = [
+const BRANCH_OPTIONS: Array<{ value: InquiryBranch; label: string; description: string; icon: string }> = [
   {
     value: 'studio',
     label: 'Zafira Studio',
     description: 'Custom web platforms, LMS & bespoke engineering',
+    icon: 'code',
   },
   {
     value: 'saas',
     label: 'Zafira SaaS',
     description: 'Product demos, early access & enterprise onboarding',
+    icon: 'hub',
   },
   {
     value: 'jewellery',
     label: 'Zafira Jewellery',
     description: 'Bespoke pieces, private viewing & retail concierge',
+    icon: 'diamond',
   },
   {
     value: 'general',
     label: 'General Inquiry',
     description: 'Partnerships & Zafira Venture Group matters',
+    icon: 'handshake',
   },
 ];
 
@@ -108,7 +112,20 @@ export function ContactSection({ settings }: ContactSectionProps) {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-gutter-sm">
-                    <span className="font-title text-title-md text-on-surface">{opt.label}</span>
+                    <div className="flex items-center gap-gutter-sm">
+                      <span
+                        className={`inline-flex items-center justify-center w-8 h-8 rounded-full border transition-colors ${
+                          active
+                            ? 'bg-primary text-on-primary border-primary'
+                            : 'bg-surface-pill text-accent border-outline-variant'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-label-lg" aria-hidden="true">
+                          {opt.icon}
+                        </span>
+                      </span>
+                      <span className="font-title text-title-md text-on-surface">{opt.label}</span>
+                    </div>
                     {active && (
                       <span className="font-mono text-mono-sm text-accent">Selected</span>
                     )}

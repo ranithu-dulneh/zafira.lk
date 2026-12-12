@@ -1,6 +1,26 @@
 export type InquiryBranch = 'jewellery' | 'studio' | 'saas' | 'general';
 export type SaasStatus = 'live' | 'beta' | 'coming-soon';
 export type InquiryStatus = 'new' | 'reviewed' | 'archived';
+export type FrontierDesignStyle = 'classic' | 'obsidian' | 'warm-gold';
+export type FrontierTargetType = 'external' | 'section';
+
+export interface Frontier {
+  id: number;
+  slug: string;
+  title: string;
+  subtitle: string;
+  eyebrow: string;
+  caption: string;
+  cta_label: string;
+  target_type: FrontierTargetType;
+  target_value: string;
+  image_url: string;
+  design_style: FrontierDesignStyle;
+  sort_order: number;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
 
 export interface Project {
   id: number;
@@ -72,6 +92,7 @@ export interface SiteSettings {
 
 export interface BootstrapData {
   settings: SiteSettings;
+  frontiers: Frontier[];
   projects: Project[];
   saasProducts: SaasProduct[];
 }

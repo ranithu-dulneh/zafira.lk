@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } fr
 import { Link } from 'react-router-dom';
 import {
   checkAdminSession,
+  createFrontier,
   createProject,
   createSaasProduct,
+  deleteFrontier,
   deleteInquiry,
   deleteProject,
   deleteSaasProduct,
+  fetchAdminFrontiers,
   fetchAdminInquiries,
   fetchAdminProjects,
   fetchAdminSaas,
@@ -14,12 +17,16 @@ import {
   loginAdmin,
   logoutAdmin,
   updateAdminSettings,
+  updateFrontier,
   updateInquiryStatus,
   updateProject,
   updateSaasProduct,
   uploadAdminMedia,
 } from '../api';
 import type {
+  Frontier,
+  FrontierDesignStyle,
+  FrontierTargetType,
   Inquiry,
   InquiryBranch,
   InquiryStatus,
@@ -33,7 +40,33 @@ interface AdminPageProps {
   onDataChanged: () => void;
 }
 
-type AdminTab = 'projects' | 'saas' | 'inquiries' | 'settings';
+type AdminTab = 'frontiers' | 'projects' | 'saas' | 'inquiries' | 'settings';
+
+const FRONTIER_STYLE_OPTIONS: Array<{
+  value: FrontierDesignStyle;
+  label: string;
+  desc: string;
+  swatchClass: string;
+}> = [
+  {
+    value: 'classic',
+    label: 'Classic Ivory',
+    desc: 'Crisp white card with hairline border & charcoal ink',
+    swatchClass: 'bg-surface-container border-outline-variant',
+  },
+  {
+    value: 'obsidian',
+    label: 'Obsidian Luxury',
+    desc: 'Deep charcoal card with champagne gold highlights',
+    swatchClass: 'bg-[#171614] border-[#332F2A]',
+  },
+  {
+    value: 'warm-gold',
+    label: 'Warm Gold',
+    desc: 'Luminous parchment tint with antique bronze frame',
+    swatchClass: 'bg-[#FBF6EC] border-[#A4814C]',
+  },
+];
 
 const SAAS_ICONS = [
   'contacts_product',
@@ -63,10 +96,11 @@ export function AdminPage({ onDataChanged }: AdminPageProps) {
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [tab, setTab] = useState<AdminTab>('projects');
+  const [tab, setTab] = useState<AdminTab>('frontiers');
   const [toast, setToast] = useState('');
   const [errorBanner, setErrorBanner] = useState('');
 
+  const [frontiers, setFrontiers] = useState<Frontier[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [saasProducts, setSaasProducts] = useState<SaasProduct[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
@@ -77,6 +111,25 @@ export function AdminPage({ onDataChanged }: AdminPageProps) {
     hub_headline: 'One brand. Distinct frontiers.',
     hub_subtitle: '',
   });
+
+  // Frontier Editor state
+  const [editingFrontier, setEditingFrontier] = useState<Frontier | null>(null);
+  const [showFrontierForm, setShowFrontierForm] = useState(false);
+  const [fTitle, setFTitle] = useState('');
+  const [fSlug, setFSlug] = useState('');
+  const [fSlugManual, setFSlugManual] = useState(false);
+  const [fSubtitle, setFSubtitle] = useState('');
+  const [fEyebrow, setFEyebrow] = useState('');
+  const [fCaption, setFCaption] = useState('');
+  const [fCtaLabel, setFCtaLabel] = useState('');
+  const [fTargetType, setFTargetType] = useState<FrontierTargetType>('section');
+  const [fTargetValue, setFTargetValue] = useState('studio');
+  const [fImageUrl, setFImageUrl] = useState('');
+  const [fDesignStyle, setFDesignStyle] = useState<FrontierDesignStyle>('classic');
+  const [fSortOrder, setFSortOrder] = useState(0);
+  const [fPublished, setFPublished] = useState(true);
+  const [fUploading, setFUploading] = useState(false);
+  const [fSaving, setFSaving] = useState(false);
 
   // Project Editor state
   const [editingProject, setEditingProject] = useState<Project | null>(null);
@@ -136,12 +189,14 @@ export function AdminPage({ onDataChanged }: AdminPageProps) {
 
   const loadAllAdminData = useCallback(async () => {
     try {
-      const [pRes, sRes, iRes, stRes] = await Promise.all([
+      const [fRes, pRes, sRes, iRes, stRes] = await Promise.all([
+        fetchAdminFrontiers(),
         fetchAdminProjects(),
         fetchAdminSaas(),
         fetchAdminInquiries(),
         fetchAdminSettings(),
       ]);
+      setFrontiers(fRes.frontiers);
       setProjects(pRes.projects);
       setSaasProducts(sRes.saasProducts);
       setInquiries(iRes.inquiries);
@@ -184,6 +239,109 @@ export function AdminPage({ onDataChanged }: AdminPageProps) {
   async function handleLogout() {
     await logoutAdmin().catch(() => {});
     setAuthenticated(false);
+  }
+
+  // Frontier Form Helpers
+  function openNewFrontier() {
+    setEditingFrontier(null);
+    setFTitle('');
+    setFSlug('');
+    setFSlugManual(false);
+    setFSubtitle('');
+    setFEyebrow('');
+    setFCaption('');
+    setFCtaLabel('Explore →');
+    setFTargetType('section');
+    setFTargetValue('studio');
+    setFImageUrl('');
+    setFDesignStyle('classic');
+    setFSortOrder(frontiers.length + 1);
+    setFPublished(true);
+    setShowFrontierForm(true);
+  }
+
+  function openEditFrontier(frontier: Frontier) {
+    setEditingFrontier(frontier);
+    setFTitle(frontier.title);
+    setFSlug(frontier.slug);
+    setFSlugManual(true);
+    setFSubtitle(frontier.subtitle);
+    setFEyebrow(frontier.eyebrow);
+    setFCaption(frontier.caption);
+    setFCtaLabel(frontier.cta_label);
+    setFTargetType(frontier.target_type);
+    setFTargetValue(frontier.target_value);
+    setFImageUrl(frontier.image_url);
+    setFDesignStyle(frontier.design_style);
+    setFSortOrder(frontier.sort_order);
+    setFPublished(frontier.is_published);
+    setShowFrontierForm(true);
+  }
+
+  async function handleFrontierUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFUploading(true);
+    setErrorBanner('');
+    try {
+      const { url } = await uploadAdminMedia(file);
+      setFImageUrl(url);
+      flash('Frontier image uploaded.');
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Image upload failed.');
+    } finally {
+      setFUploading(false);
+      e.target.value = '';
+    }
+  }
+
+  async function handleSaveFrontier(e: FormEvent) {
+    e.preventDefault();
+    setFSaving(true);
+    setErrorBanner('');
+    const payload = {
+      title: fTitle,
+      slug: fSlug || slugify(fTitle),
+      subtitle: fSubtitle,
+      eyebrow: fEyebrow,
+      caption: fCaption,
+      cta_label: fCtaLabel,
+      target_type: fTargetType,
+      target_value: fTargetValue,
+      image_url: fImageUrl,
+      design_style: fDesignStyle,
+      sort_order: Number(fSortOrder) || 0,
+      is_published: fPublished,
+    };
+
+    try {
+      if (editingFrontier) {
+        await updateFrontier(editingFrontier.id, payload);
+        flash('Frontier updated.');
+      } else {
+        await createFrontier(payload);
+        flash('Frontier created.');
+      }
+      setShowFrontierForm(false);
+      await loadAllAdminData();
+      onDataChanged();
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to save frontier.');
+    } finally {
+      setFSaving(false);
+    }
+  }
+
+  async function handleDeleteFrontier(frontier: Frontier) {
+    if (!window.confirm(`Delete frontier "${frontier.title}"?`)) return;
+    try {
+      await deleteFrontier(frontier.id);
+      flash('Frontier deleted.');
+      await loadAllAdminData();
+      onDataChanged();
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to delete frontier.');
+    }
   }
 
   // Project Form Helpers
@@ -575,6 +733,7 @@ export function AdminPage({ onDataChanged }: AdminPageProps) {
         <div className="max-w-7xl mx-auto px-page-margin flex flex-wrap gap-gutter-lg border-t border-outline-variant">
           {(
             [
+              { id: 'frontiers', label: `Frontiers (${frontiers.length})` },
               { id: 'projects', label: `Studio Projects (${projects.length})` },
               { id: 'saas', label: `SaaS Products (${saasProducts.length})` },
               {
@@ -613,6 +772,357 @@ export function AdminPage({ onDataChanged }: AdminPageProps) {
           >
             {errorBanner}
           </div>
+        )}
+
+        {/* TAB 0: FRONTIERS */}
+        {tab === 'frontiers' && (
+          <section className="flex flex-col gap-gutter-lg">
+            <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div>
+                <h1 className="font-headline text-headline-lg text-on-surface">
+                  Venture Hub Frontiers
+                </h1>
+                <p className="font-body text-body-md text-on-surface-variant">
+                  Customize frontier card designs, captions, eyebrows, links, and cover images shown on zafira.lk.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={openNewFrontier}
+                className="rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-primary-hover transition-colors duration-state-change cursor-pointer"
+              >
+                + Add Frontier
+              </button>
+            </div>
+
+            {showFrontierForm && (
+              <form
+                onSubmit={handleSaveFrontier}
+                className="rounded-md border border-outline-variant bg-surface-container p-gutter-xl flex flex-col gap-gutter-md"
+              >
+                <div className="flex items-center justify-between border-b border-outline-variant pb-gutter-sm">
+                  <h2 className="font-title text-headline-md text-on-surface">
+                    {editingFrontier ? `Edit: ${editingFrontier.title}` : 'New Frontier Card'}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowFrontierForm(false)}
+                    className="font-mono text-mono-sm text-on-surface-variant hover:text-on-surface cursor-pointer"
+                  >
+                    Close ✕
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label className="font-label text-label-micro uppercase text-on-surface-variant">
+                      Title *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={fTitle}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setFTitle(val);
+                        if (!fSlugManual) setFSlug(slugify(val));
+                      }}
+                      placeholder="ZAFIRA JEWELLERY"
+                      className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-body text-body-md"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label className="font-label text-label-micro uppercase text-on-surface-variant">
+                      Slug *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={fSlug}
+                      onChange={(e) => {
+                        setFSlugManual(true);
+                        setFSlug(slugify(e.target.value));
+                      }}
+                      placeholder="jewellery"
+                      className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-mono-sm"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label className="font-label text-label-micro uppercase text-on-surface-variant">
+                      Subtitle / Domain *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={fSubtitle}
+                      onChange={(e) => setFSubtitle(e.target.value)}
+                      placeholder="jewellery.zafira.lk"
+                      className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-mono-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label className="font-label text-label-micro uppercase text-on-surface-variant">
+                      Eyebrow Label *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={fEyebrow}
+                      onChange={(e) => setFEyebrow(e.target.value)}
+                      placeholder="FINE RETAIL & ATELIER"
+                      className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-body text-body-md"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label className="font-label text-label-micro uppercase text-on-surface-variant">
+                      Button CTA Label *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={fCtaLabel}
+                      onChange={(e) => setFCtaLabel(e.target.value)}
+                      placeholder="Visit Online Store →"
+                      className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-body text-body-md"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-gutter-xs">
+                  <label className="font-label text-label-micro uppercase text-on-surface-variant">
+                    Caption / Description *
+                  </label>
+                  <textarea
+                    required
+                    rows={2}
+                    value={fCaption}
+                    onChange={(e) => setFCaption(e.target.value)}
+                    placeholder="Timeless handcrafted fine jewellery, curated collections, and everyday elegance."
+                    className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-body text-body-md"
+                  />
+                </div>
+
+                {/* Design Style Swatch Selector */}
+                <div className="flex flex-col gap-gutter-xs">
+                  <label className="font-label text-label-micro uppercase text-on-surface-variant">
+                    Card Design Style
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                    {FRONTIER_STYLE_OPTIONS.map((opt) => {
+                      const active = fDesignStyle === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setFDesignStyle(opt.value)}
+                          className={`text-left rounded-md border p-gutter-md transition-all duration-state-change cursor-pointer ${
+                            active
+                              ? 'border-primary bg-surface'
+                              : 'border-outline-variant bg-surface-container hover:border-accent'
+                          }`}
+                        >
+                          <div className="flex items-center gap-gutter-sm">
+                            <span
+                              className={`inline-block w-5 h-5 rounded-full border ${opt.swatchClass}`}
+                              aria-hidden="true"
+                            />
+                            <span className="font-title text-title-md text-on-surface">
+                              {opt.label}
+                            </span>
+                          </div>
+                          <p className="font-body text-body-md text-on-surface-variant pt-gutter-xs">
+                            {opt.desc}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label className="font-label text-label-micro uppercase text-on-surface-variant">
+                      Link Action Type
+                    </label>
+                    <select
+                      value={fTargetType}
+                      onChange={(e) => {
+                        const next = e.target.value as FrontierTargetType;
+                        setFTargetType(next);
+                        if (next === 'section' && fTargetValue.startsWith('http')) {
+                          setFTargetValue('studio');
+                        }
+                      }}
+                      className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-body text-body-md"
+                    >
+                      <option value="section">Scroll to Section (/studio, /saas, #contact)</option>
+                      <option value="external">External URL (https://...)</option>
+                    </select>
+                  </div>
+
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label className="font-label text-label-micro uppercase text-on-surface-variant">
+                      {fTargetType === 'external' ? 'Destination URL *' : 'Target Section *'}
+                    </label>
+                    {fTargetType === 'external' ? (
+                      <input
+                        type="url"
+                        required
+                        value={fTargetValue}
+                        onChange={(e) => setFTargetValue(e.target.value)}
+                        placeholder="https://jewellery.zafira.lk"
+                        className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-mono-sm"
+                      />
+                    ) : (
+                      <select
+                        value={fTargetValue}
+                        onChange={(e) => setFTargetValue(e.target.value)}
+                        className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-mono-sm"
+                      >
+                        <option value="studio">studio (/studio)</option>
+                        <option value="saas">saas (/saas)</option>
+                        <option value="contact">contact (#contact)</option>
+                      </select>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label className="font-label text-label-micro uppercase text-on-surface-variant">
+                      Sort Order
+                    </label>
+                    <input
+                      type="number"
+                      value={fSortOrder}
+                      onChange={(e) => setFSortOrder(Number(e.target.value))}
+                      className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-mono-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-end">
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label className="font-label text-label-micro uppercase text-on-surface-variant">
+                      Cover Image URL or Upload
+                    </label>
+                    <input
+                      type="text"
+                      value={fImageUrl}
+                      onChange={(e) => setFImageUrl(e.target.value)}
+                      placeholder="/images/jewellery-preview.svg or https://..."
+                      className="rounded border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-mono text-mono-sm"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-gutter-md">
+                    <label className="inline-flex items-center gap-gutter-xs rounded-full border border-outline-variant bg-surface px-gutter-md py-gutter-sm font-label text-label-lg cursor-pointer hover:border-primary">
+                      <span>{fUploading ? 'Uploading...' : 'Upload Image (max 2MB)'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                        onChange={handleFrontierUpload}
+                        disabled={fUploading}
+                        className="hidden"
+                      />
+                    </label>
+                    {fImageUrl && (
+                      <img
+                        src={fImageUrl}
+                        alt="Preview"
+                        className="h-10 w-16 rounded border border-outline-variant object-cover"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-gutter-xl pt-gutter-xs">
+                  <label className="inline-flex items-center gap-gutter-sm font-body text-body-md cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={fPublished}
+                      onChange={(e) => setFPublished(e.target.checked)}
+                    />
+                    <span>Published on Venture Hub</span>
+                  </label>
+                </div>
+
+                <div className="flex justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                  <button
+                    type="button"
+                    onClick={() => setShowFrontierForm(false)}
+                    className="rounded-full border border-outline-variant px-gutter-lg py-gutter-sm font-label text-label-lg cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={fSaving}
+                    className="rounded-full bg-primary text-on-primary px-gutter-lg py-gutter-sm font-label text-label-lg hover:bg-primary-hover cursor-pointer"
+                  >
+                    {fSaving ? 'Saving...' : editingFrontier ? 'Update Frontier' : 'Create Frontier'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="grid grid-cols-1 gap-gutter-md">
+              {frontiers.map((frontier) => (
+                <div
+                  key={frontier.id}
+                  className="rounded-md border border-outline-variant bg-surface-container p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md"
+                >
+                  <div className="flex items-start gap-gutter-md">
+                    <img
+                      src={frontier.image_url || '/images/studio-preview.svg'}
+                      alt={frontier.title}
+                      className="w-24 h-14 rounded border border-outline-variant object-cover bg-surface-container-low shrink-0"
+                    />
+                    <div className="flex flex-col gap-gutter-xs">
+                      <div className="flex flex-wrap items-center gap-gutter-sm">
+                        <h3 className="font-title text-title-md text-on-surface">{frontier.title}</h3>
+                        <span className="rounded-full border border-outline-variant bg-surface-pill px-gutter-sm py-0.5 font-mono text-mono-sm text-on-surface-variant">
+                          {frontier.design_style}
+                        </span>
+                        {!frontier.is_published && (
+                          <span className="rounded-full border border-outline-variant bg-surface px-gutter-sm py-0.5 font-mono text-mono-sm text-on-surface-variant">
+                            Hidden
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-body text-body-md text-on-surface-variant line-clamp-1">
+                        {frontier.caption}
+                      </p>
+                      <span className="font-mono text-mono-sm text-on-surface-variant">
+                        {frontier.subtitle} • {frontier.eyebrow}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-gutter-sm shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openEditFrontier(frontier)}
+                      className="rounded-full border border-outline-variant px-gutter-md py-gutter-xs font-label text-label-lg hover:border-primary cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteFrontier(frontier)}
+                      className="rounded-full border border-outline-variant px-gutter-md py-gutter-xs font-label text-label-lg text-red-700 hover:border-red-700 cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         {/* TAB 1: STUDIO PROJECTS */}

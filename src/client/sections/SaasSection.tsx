@@ -34,8 +34,9 @@ export function SaasSection({ saasProducts, loading, onOpenInquiry }: SaasSectio
       return (
         <span
           role="status"
-          className="inline-flex items-center rounded-full border border-outline-variant bg-status-live-bg px-gutter-sm py-gutter-xs text-status-live"
+          className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-status-live-bg px-gutter-sm py-gutter-xs text-status-live"
         >
+          <span className="w-1.5 h-1.5 rounded-full bg-status-live pulse-dot" aria-hidden="true" />
           <span className="font-mono text-mono-sm">Live</span>
         </span>
       );
@@ -214,7 +215,7 @@ export function SaasSection({ saasProducts, loading, onOpenInquiry }: SaasSectio
                       </div>
                     </div>
 
-                    <div className="overflow-hidden rounded border border-outline-variant aspect-video bg-surface-container-low p-gutter-sm">
+                    <div className="overflow-hidden rounded border border-[#DFC9A6] bg-[#FBF6EC] p-gutter-sm aspect-video">
                       <img
                         src={flagship.image_url || '/images/zafira-crm.svg'}
                         alt={`${flagship.name} interface preview`}

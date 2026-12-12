@@ -5,7 +5,7 @@ import { InquiryModal } from './components/InquiryModal';
 import { AdminPage } from './pages/AdminPage';
 import { CaseStudyPage } from './pages/CaseStudyPage';
 import { UnifiedSitePage } from './pages/UnifiedSitePage';
-import type { InquiryBranch, Project, SaasProduct, SiteSettings } from './types';
+import type { Frontier, InquiryBranch, Project, SaasProduct, SiteSettings } from './types';
 
 const DEFAULT_SETTINGS: SiteSettings = {
   jewellery_url: 'https://jewellery.zafira.lk',
@@ -18,6 +18,7 @@ const DEFAULT_SETTINGS: SiteSettings = {
 
 export function App() {
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
+  const [frontiers, setFrontiers] = useState<Frontier[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [saasProducts, setSaasProducts] = useState<SaasProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,6 +31,7 @@ export function App() {
     try {
       const data = await fetchBootstrap();
       setSettings({ ...DEFAULT_SETTINGS, ...data.settings });
+      setFrontiers(data.frontiers ?? []);
       setProjects(data.projects);
       setSaasProducts(data.saasProducts);
     } catch {
@@ -52,6 +54,7 @@ export function App() {
   const unifiedElement = (
     <UnifiedSitePage
       settings={settings}
+      frontiers={frontiers}
       projects={projects}
       saasProducts={saasProducts}
       loading={loading}
